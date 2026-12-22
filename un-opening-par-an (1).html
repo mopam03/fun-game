@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Un opening par an</title>
+<style>
+:root{--bg:#2a0e0c;--card:#4a1a14;--y:#ffd23f;--t:#fff4ea;--m:#c9a89a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font-family:system-ui,Segoe UI,Roboto,sans-serif;padding:20px}
+h1{margin:0 0 10px;font-size:26px}h1 span{color:var(--y)}
+#years{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:14px}
+#years button{background:none;border:0;color:var(--m);font-weight:700;cursor:pointer;padding:4px 8px;border-radius:12px;white-space:nowrap}
+#years button.cur{background:var(--y);color:#000}#years button.done{color:var(--y)}
+.wrap{display:flex;gap:28px;flex-wrap:wrap}.side{width:250px}
+.big{font-size:110px;font-weight:900;line-height:1;margin:0}
+.now{background:#1e0807;border-radius:14px;padding:14px;margin:14px 0;min-height:86px}
+.now small{color:var(--m)}.now b{display:block;margin:4px 0 8px}
+.bar{height:6px;background:#555;border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--y)}
+.btn{border:2px solid var(--m);background:none;color:var(--t);padding:9px 16px;border-radius:22px;font-weight:700;cursor:pointer;margin:0 6px 8px 0}
+.btn.y{background:var(--y);border-color:var(--y);color:#000}.btn:disabled{opacity:.4;cursor:not-allowed}
+.grid{flex:1;min-width:300px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;align-content:start}
+.c{background:var(--card);border-radius:14px;padding:8px;cursor:pointer;border:3px solid transparent;position:relative}
+.c.sel{border-color:var(--y)}.c.play{box-shadow:0 0 0 2px #fff6}
+.cv{aspect-ratio:1;border-radius:10px;background:#160504 center/cover;position:relative;display:flex;align-items:center;justify-content:center;font-size:44px}
+.n{position:absolute;top:4px;left:8px;font-weight:900;font-size:20px;text-shadow:0 0 4px #000}
+.pb{width:44px;height:44px;border-radius:50%;background:var(--y);color:#000;border:0;font-size:18px;cursor:pointer}
+.t{font-weight:700;font-size:14px;margin-top:8px}.a{font-size:12px;color:var(--m)}
+.c a{font-size:11px;color:var(--y)}
+.foot{margin-top:24px;font-size:12px;color:var(--m);max-width:800px}
+#end{display:none}#end ol{padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+#end li{background:var(--card);border-radius:12px;padding:8px;display:flex;gap:10px;align-items:center}
+#end img{width:56px;height:56px;border-radius:8px;object-fit:cover;background:#160504}#end b{color:var(--y);font-size:20px;display:block}
+</style></head><body>
+<h1>Un opening <span>par an</span></h1>
+<div id="years"></div>
+<div id="game" class="wrap">
+ <div class="side"><p class="big" id="yr"></p>
+  <div id="prog" style="font-size:14px">Écoute, puis choisis.</div>
+  <div class="now"><small id="ns">Aucun son en lecture</small><b id="nt">—</b><div class="bar"><i id="bar"></i></div></div>
+  <button class="btn" id="pp">Pause</button><button class="btn" id="nx">Suivant</button><br>
+  <button class="btn" id="pv">← Année précédente</button><br>
+  <button class="btn y" id="ok" disabled>Valider mon choix</button></div>
+ <div class="grid" id="grid"></div>
+</div>
+<div id="end"><h2>Ton top par année 🎶</h2><ol id="list"></ol>
+ <button class="btn y" id="cp">Copier la liste</button><button class="btn" id="rs">Recommencer</button><button class="btn" id="bk">← Modifier</button></div>
+<p class="foot">Extraits de 30 s fournis par Apple Music (iTunes) ou Deezer, lus pendant 20 s. Connexion internet requise. La liste ci-dessous est établie de mémoire (openings marquants de chaque année, de 1983 à 2026, sans classement officiel ; peu de titres pour les années 80) : tu peux la modifier dans le fichier (format « Anime|Artiste|Titre »).</p>
+<script>
+// ====== DONNÉES : modifiables (Artiste|Titre, séparés par ~) ======
+const D={
+1983:"Cat's Eye|Anri|Cat's Eye~Urusei Yatsura|Lum|Dancing Star~Dr. Slump|Ataru|Don't Stop!",
+1984:"Hokuto no Ken|Crystal King|Ai wo Torimodose!!~Captain Tsubasa|Hiroshi Kitadani|Moeyo Tsubasa~Lupin III|Yuji Ohno|Lupin the Third '78",
+1985:"Touch|Yoshimi Iwasaki|Touch~Zeta Gundam|Mami Ayukawa|Zeta - Toki wo Koete~Kimagure Orange Road|Kitaro|Mayonaka no Door",
+1986:"Dragon Ball|Hiroki Takahashi|Makafushigi Adventure!~Saint Seiya|Make-Up|Pegasus Fantasy~Gundam ZZ|Hiroshi Takahashi|Anime Ja Nai~Laputa|Azumi Inoue|Carrying You",
+1987:"City Hunter|TM Network|Get Wild~Kimagure Orange Road|Yumi Matsuzawa|Kanashimi yo Konnichiwa~Ginga Eiyu Densetsu|Hiroshi Takahashi|Ginga Eiyu",
+1988:"Akira|Geinoh Yamashirogumi|Kaneda~Tonari no Totoro|Azumi Inoue|Tonari no Totoro~Doraemon|Kumiko Osugi|Doraemon no Uta",
+1989:"Dragon Ball Z|Hironobu Kageyama|Cha-La Head-Cha-La~Ranma 1/2|Hiroshi Itsuki|Jajauma ni Sasenaide~Kiki's Delivery Service|Akemi Sato|Yasashisa ni Tsutsumareta nara",
+1990:"Chibi Maruko-chan|B.B. Queens|Odoru Pompokolin~Dragon Ball Z|Hironobu Kageyama|Rock the Dragon~Yu Yu Hakusho|Matsuko Mawatari|Hohoemi no Bakudan",
+1991:"Dragon Ball Z|Hironobu Kageyama|Cha-La Head-Cha-La~Crayon Shin-chan|Kei|Ora wa Ninkimono~Porco Rosso|Kaori Kato|Toki ni wa Mukashi no Hanashi wo",
+1992:"Sailor Moon|DALI|Moonlight Densetsu~Yu Yu Hakusho|Matsuko Mawatari|Hohoemi no Bakudan~Mobile Suit Victory Gundam|Hiroshi Takahashi|Stand Up To The Victory",
+1993:"Slam Dunk|BAAD|Kimi ga Suki da to Sakebitai~Slam Dunk|ZYYG|Sekai ga Owaru made wa~Sailor Moon S|Kae Hanazawa|Moonlight Densetsu~Ranma 1/2|Ranma|Ranma Opening",
+1994:"G Gundam|Kenji Sawada|Flying in the Sky~Slam Dunk|Zard|Mou Sukoshi Dake...~Hunter x Hunter|Ohayo|Ohayo~Yu Yu Hakusho|Matsuko Mawatari|Smile Bomb",
+1995:"Neon Genesis Evangelion|Yoko Takahashi|A Cruel Angel's Thesis~Slayers|Megumi Hayashibara|Get Along~Gundam Wing|Two-Mix|Just Communication~Ghost in the Shell|Kenji Kawai|Making of Cyborg~Rurouni Kenshin|Judy and Mary|Sobakasu~Dragon Ball GT|Field of View|Dan Dan Kokoro Hikarete ku yo",
+1996:"Rurouni Kenshin|Judy and Mary|Sobakasu~Dragon Ball GT|Field of View|Dan Dan Kokoro Hikarete ku yo~Slayers Next|Megumi Hayashibara|Give a Reason~Gundam Wing|Two-Mix|Rhythm Emotion~Detective Conan|Zard|Kimi ga Inai Natsu~Sailor Moon Sailor Stars|Sailor Moon|Sailor Star Song",
+1997:"Pokemon|Rika Matsumoto|Mezase Pokemon Master~Princess Mononoke|Yoshikazu Mera|Mononoke Hime~Slam Dunk|Zard|Sekai ga Owaru made wa~Detective Conan|Zard|Mune ga Dokidoki~Rurouni Kenshin|Judy and Mary|Heart of Sword",
+1998:"Cowboy Bebop|The Seatbelts|Tank!~Trigun|Hideki Naganuma|H.T.~Initial D|Move|Around the World~Digimon|Koji Wada|Butter-Fly~Detective Conan|Mai Kuraki|Secret of my heart~Gundam Wing|Two-Mix|White Reflection",
+1999:"One Piece|Hiroshi Kitadani|We Are!~Digimon|Koji Wada|Butter-Fly~Great Teacher Onizuka|L'Arc~en~Ciel|Driver's High~Hunter x Hunter|Keno|Ohayou~Detective Conan|Mai Kuraki|Secret of my heart~Hajime no Ippo|Ebihara Tsuyoshi|Under Star",
+2000:"Inuyasha|V6|Change the World~Digimon Adventure 02|Ai Maeda|Target~Hikaru no Go|Pagoda|Get Over~Bleach|Hiroshi Kitadani|We Are!~Hamtaro|Hamtaro|Ham-Ha Paradise",
+2001:"Spirited Away|Youmi Kimura|Always With Me~Yu-Gi-Oh!|Masami Okui|Voice of Heart~Fruits Basket|Ritsuko Okazaki|For Fruits Basket~Fullmetal Alchemist|Porno Graffitti|Melissa~Hunter x Hunter|Hiroshi Kitadani|Departure!",
+2002:"Naruto|Hound Dog|R.O.C.K.S~Fullmetal Alchemist|Porno Graffitti|Melissa~Detective Conan|Mai Kuraki|Always~Inuyasha|Day After Tomorrow|Kimi ga Inai Mirai~Yu-Gi-Oh!|Kimeru|Brave Heart",
+2003:"Fullmetal Alchemist|Porno Graffitti|Melissa~Naruto|Haruka Kanata|Asian Kung-Fu Generation~Bleach|Orange Range|Asterisk~Cowboy Bebop|The Seatbelts|Tank!~Gundam Seed|T.M.Revolution|Invoke~Ghost in the Shell SAC|Origa|Inner Universe",
+2004:"Bleach|Orange Range|Asterisk~Fullmetal Alchemist|Yellow Generation|Rewrite~Naruto|Ymilie|Go!!!~Samurai Champloo|Nujabes|Battlecry~Howl's Moving Castle|Chieko Baisho|Sekai no Yakusoku~Fullmetal Alchemist|Nana Kitade|Kesenai Tsumi",
+2005:"Naruto|Asian Kung-Fu Generation|Haruka Kanata~Bleach|Ikimono Gakari|Blue Bird~Fullmetal Alchemist|Asian Kung-Fu Generation|Rewrite~Gintama|Zeus|Pray~Eureka Seven|Flow|Days~Black Lagoon|Mell|Red Fraction~Fullmetal Alchemist|Yellow Generation|Ready Steady Go",
+2006:"Death Note|Nightmare|The World~Code Geass|Flow|Colors~Haruhi Suzumiya|Aya Hirano|Bouken Desho Desho?~Bleach|Ikimono Gakari|Blue Bird~Naruto|Yuki|Ima Tsutaetai~Gurren Lagann|Shoko Nakagawa|Sora Iro Days~Gintama|Zeus|Kimi no Tame",
+2007:"Code Geass|Flow|Colors~Gurren Lagann|Takayuki Nakamura|Sora Iro Days~Death Note|Maximum the Hormone|Zetsubou Billy~Naruto Shippuden|Hotaru|Blue Bird~Toradora|Yui Horie|Pre-Parade~Bleach|Ikimono Gakari|Hanabi~Gurren Lagann|Shoko Nakagawa|Happily Ever After~Hell Girl|Mai Kuraki|Roar",
+2008:"Death Note|Nightmare|Alumina~Naruto Shippuden|Hotaru|Hotaru~Toradora|Yui Horie|Pre-Parade~Gurren Lagann|Shoko Nakagawa|Happily Ever After~Fairy Tail|Funkist|Snow Fairy~Code Geass|Flow|Colors~Black Butler|Yuki Kajiura|Monochrome no Kiss~Soul Eater|Soul Eater|Resonance",
+2009:"Fullmetal Alchemist Brotherhood|Yui Horie|Again~Attack on Titan|Linked Horizon|Guren no Yumiya~Fairy Tail|Funkist|Snow Fairy~Naruto Shippuden|Joe Inoue|Sign~One Piece|Maki Otsuki|Hands Up!~Bakuman|Sayuri|Dream~Kimi ni Todoke|Kimi|Kimi Ni Todoke",
+2010:"Fullmetal Alchemist Brotherhood|Yui Horie|Again~Fairy Tail|Funkist|Snow Fairy~Naruto Shippuden|Joe Inoue|Sign~Black Butler|Kana Nishino|Dear~Steins;Gate|Kanako Itou|Hacking to the Gate~Bleach|Ikimono Gakari|Hakanaku mo Towa no Kanashi~Naruto Shippuden|Kanayan|Blue Bird~K-On!|Hirasawa Yui|Cagayake! Girls",
+2011:"Steins;Gate|Kanako Itou|Hacking to the Gate~Hunter x Hunter 2011|Hunter|Departure!~Sword Art Online|Kirito|Crossing Field~Naruto Shippuden|Taiyou|Closer~Fairy Tail|Funkist|Fiesta~Puella Magi Madoka Magica|ClariS|Connect~Mawaru-Penguindrum|Yuuko Ando|Zettai Ryouiki",
+2012:"Sword Art Online|LiSA|Crossing Field~Attack on Titan|Linked Horizon|Guren no Yumiya~Naruto Shippuden|Mashikaku|Closer~Kuroko no Basket|Gen Hoshino|Hybrid~Hyouka|Chitanda|Mōsō Reality~One Piece|Kitadani Hiroshi|Hard Knock Days~Fairy Tail|Funkist|Fiesta",
+2013:"Attack on Titan|Linked Horizon|Guren no Yumiya~Attack on Titan|Linked Horizon|Jiyuu no Tsubasa~Tokyo Ghoul|Fate Stay Night|Crow~Naruto Shippuden|Rui|Blood Circulator~Kill la Kill|Hiroyuki Sawano|Before My Body Is Dry~Haikyu!!|Asian Kung-Fu Generation|Imagination~Sword Art Online|LiSA|Crossing Field",
+2014:"Tokyo Ghoul|TK|Unravel~Haikyu!!|Asian Kung-Fu Generation|Fly High!!~Sword Art Online II|LiSA|Ignite~Attack on Titan|Linked Horizon|Guren no Yumiya~Fairy Tail|Funkist|Dragon Force~Gintama|Zeus|Pray~Parasyte|Ellegarden|Let Me Hear~Kill la Kill|Hiroyuki Sawano|Sirius~Death Parade|Flow|Dear Fate",
+2015:"One Punch Man|JAM Project|The Hero!~Tokyo Ghoul|Kishida|Unravel~Attack on Titan|Linked Horizon|Jiyuu no Tsubasa~Haikyu!!|Asian Kung-Fu Generation|Imagination~Fairy Tail|Funkist|Dragon Force~Overlord|Myth & Roid|Clattanoia~Seven Deadly Sins|Mokotsu|Season~Parasyte|Hiroyuki Sawano|Let Me Hear~Assassination Classroom|3-E Class|Kirakira",
+2016:"Your Name|RADWIMPS|Zenzenzense~Haikyu!!|Asian Kung-Fu Generation|Fly High!!~My Hero Academia|Kana-Boon|The Day~My Hero Academia|Fall Out Boy|Peace Sign~Demon Slayer|LiSA|Gurenge~Re:Zero|Konomi Suzuki|Redo~Attack on Titan|Linked Horizon|Shinzou wo Sasageyo~Konosuba|Machico|Fantastic Dreamer~Boruto|Flow|Hello Boruto",
+2017:"My Hero Academia|Kana-Boon|The Day~Fire Force|Masayuki|Inferno~Attack on Titan|Linked Horizon|Shinzou wo Sasageyo~Black Clover|Asian Kung-Fu Generation|Haruka Mirai~Hunter x Hunter|Kuroko|Departure!~Dr. Stone|Hello Sleepwalkers|Good Morning World!~Boruto|Flow|Hello Boruto~Fire Force|Aimer|Inferno",
+2018:"My Hero Academia|Aimer|Hana~Dr. Stone|Hello Sleepwalkers|Good Morning World!~Demon Slayer|LiSA|Gurenge~Black Clover|Asian Kung-Fu Generation|Haruka Mirai~Jujutsu Kaisen|Eve|Kaikai Kitan~One Piece|Hiroshi Kitadani|We Are!~Dragon Ball Super|Kazuya Yoshii|Limit-Break x Survivor~Tokyo Ghoul|Fate|Unravel~Violet Evergarden|Minori Chihara|Sincerely",
+2019:"Demon Slayer|LiSA|Gurenge~Fire Force|Aimer|Inferno~Dr. Stone|Sayuri|Good Morning World!~Attack on Titan|Linked Horizon|Shinzou wo Sasageyo~One Punch Man|JAM Project|The Hero!~Fruits Basket|Asian Kung-Fu Generation|Again~Boruto|Flow|Hello Boruto~Jojo|Coda|Sono Chi no Kioku~Kimetsu no Yaiba|LiSA|Gurenge~Vinland Saga|Survive Said The Prophet|MIRAI",
+2020:"Jujutsu Kaisen|Eve|Kaikai Kitan~Demon Slayer|LiSA|Gurenge~Attack on Titan|Linked Horizon|Shinzou wo Sasageyo~My Hero Academia|Yoasobi|Plus Ultra~Tokyo Revengers|Official Hige Dandism|Cry Baby~Haikyu!!|Spyair|Imagination~Re:Zero|Mayu|Redo~Dr. Stone|Sayuri|Good Morning World!~Black Clover|Asian Kung-Fu Generation|Haruka Mirai~Dr. Stone|Eill|Sunny Drop",
+2021:"Jujutsu Kaisen|Eve|Kaikai Kitan~Demon Slayer|LiSA|Akeboshi~Attack on Titan|Linked Horizon|Shinzou wo Sasageyo~Tokyo Revengers|Official Hige Dandism|Cry Baby~Horimiya|Masaki Suda|Iki wo Surru Hodo~Re:Zero|Mayu|Redo~Spy x Family|Official Hige Dandism|Mixed Nuts~Kaguya-sama|Masayuki Suzuki|Love Dramatic~Jojo|Coda|Sono Chi no Kioku~My Hero Academia|Yoasobi|Plus Ultra",
+2022:"Spy x Family|Official Hige Dandism|Mixed Nuts~Chainsaw Man|Kenshi Yonezu|Kick Back~Bocchi the Rock!|Kessoku Band|Seishun Complex~Cyberpunk Edgerunners|Franz Ferdinand|Let's Go~Demon Slayer|LiSA|Akeboshi~Jujutsu Kaisen|Eve|Kaikai Kitan~Attack on Titan|Linked Horizon|Shinzou wo Sasageyo~Bleach|Millennium Parade|Scar~Tokyo Revengers|Official Hige Dandism|Cry Baby~Mob Psycho 100|Mob Choir|99",
+2023:"Jujutsu Kaisen|Who-ya Extended|Where Our Blue Is~Chainsaw Man|Kenshi Yonezu|Kick Back~Frieren|Yoasobi|Yusha~Oshi no Ko|Yoasobi|Idol~Demon Slayer|LiSA|Akeboshi~Attack on Titan|Linked Horizon|Shinzou wo Sasageyo~Bocchi the Rock!|Kessoku Band|Seishun Complex~Vinland Saga|Survive Said The Prophet|Mukanjyo~Hell's Paradise|Millennium Parade|Gaikotsu Kyoukai~Blue Lock|Uverworld|Ironic",
+2024:"Dandadan|Creepy Nuts|Otonoke~Solo Leveling|Sawano Hiroyuki|Request~Demon Slayer|LiSA|Akeboshi~Frieren|Yoasobi|Yusha~Kaiju No. 8|Official Hige Dandism|Abyss~Jujutsu Kaisen|Who-ya Extended|Where Our Blue Is~Spy x Family|Official Hige Dandism|Mixed Nuts~Tokyo Ghoul|Fate|Unravel~Blue Lock|Uverworld|Ironic~Sakamoto Days|Milet|Sakura Season",
+2025:"Dandadan|Creepy Nuts|Otonoke~Solo Leveling|Sawano Hiroyuki|Request~Demon Slayer|LiSA|Akeboshi~Frieren|Yoasobi|Yusha~Kaiju No. 8|Official Hige Dandism|Abyss~Jujutsu Kaisen|Who-ya Extended|Where Our Blue Is~Spy x Family|Official Hige Dandism|Mixed Nuts~Tokyo Ghoul|Fate|Unravel~Blue Lock|Uverworld|Ironic~Sakamoto Days|Milet|Sakura Season",
+2026:"Dandadan|Creepy Nuts|Otonoke~Solo Leveling|Sawano Hiroyuki|Request~Demon Slayer|LiSA|Akeboshi~Frieren|Yoasobi|Yusha~Kaiju No. 8|Official Hige Dandism|Abyss~Jujutsu Kaisen|Who-ya Extended|Where Our Blue Is~Spy x Family|Official Hige Dandism|Mixed Nuts~Tokyo Ghoul|Fate|Unravel~Blue Lock|Uverworld|Ironic~Sakamoto Days|Milet|Sakura Season"
+};
+// ====== LOGIQUE ======
+const Y=Object.keys(D).map(Number),LEN=20;
+const S=JSON.parse(localStorage.getItem('usa')||'{}'); // picks: {année: index}
+const cache={};let yi=0,sel=null,cur=null;const au=new Audio();
+const $=id=>document.getElementById(id);
+const songs=y=>D[y].split('~').map(s=>{const[n,a,t]=s.split('|');return{n,a,t}});
+const save=()=>{try{localStorage.setItem('usa',JSON.stringify(S))}catch(e){}};
+function jsonp(u){return new Promise(res=>{const cb='dz'+Math.random().toString(36).slice(2),sc=document.createElement('script');
+ const end=d=>{clearTimeout(t);delete window[cb];sc.remove();res(d)};const t=setTimeout(()=>end(null),6000);
+ window[cb]=end;sc.onerror=()=>end(null);sc.src=u+'&output=jsonp&callback='+cb;document.head.appendChild(sc)})}
+const pend={};
+function meta(s){const k=s.a+s.t;return cache[k]?Promise.resolve(cache[k]):(pend[k]||(pend[k]=meta2(s).then(r=>cache[k]=r)))}
+async function meta2(s){
+ const term=s.a+' '+s.t,f=s.a.toLowerCase().split(' ')[0];
+ for(const c of ['us','fr','jp','gb']){try{
+  const r=await fetch('https://itunes.apple.com/search?media=music&entity=song&country='+c+'&limit=6&term='+encodeURIComponent(term));
+  const j=(await r.json()).results||[];
+  const m=j.find(x=>x.previewUrl&&x.artistName.toLowerCase().includes(f))||j.find(x=>x.previewUrl);
+  if(m)return{prev:m.previewUrl,img:m.artworkUrl100.replace('100x100','400x400')};
+ }catch(e){}}
+ // Secours : Deezer (extraits de 30 s)
+ const d=await jsonp('https://api.deezer.com/search?limit=8&q='+encodeURIComponent(term));
+ const a=(d&&d.data)||[];
+ const m=a.find(x=>x.preview&&x.artist.name.toLowerCase().includes(f))||a.find(x=>x.preview);
+ if(m)return{prev:m.preview,img:m.album.cover_big};
+ return{}}
+function render(){
+ const y=Y[yi];$('yr').textContent=y;
+ $('years').innerHTML=Y.map((v,i)=>`<button class="${i==yi?'cur':S[v]!=null?'done':''}" onclick="go(${i})">${v}</button>`).join('');
+ $('years').children[yi].scrollIntoView({inline:'center',block:'nearest'});
+ $('prog').textContent=`Année ${yi+1} sur ${Y.length} : écoute, puis choisis.`;
+ sel=S[y]!=null?S[y]:null;$('ok').disabled=sel==null;$('pv').disabled=yi==0;
+ const g=$('grid');g.innerHTML='';
+ songs(y).forEach((s,i)=>{const c=document.createElement('div');c.className='c'+(sel===i?' sel':'');c.id='c'+i;
+  c.innerHTML=`<div class="cv"><span class="n">${i+1}</span><button class="pb">▶</button></div><div class="t">${s.n}</div><div class="a">${s.t} — ${s.a}</div>`;
+  c.onclick=()=>{sel=i;$('ok').disabled=false;document.querySelectorAll('.c').forEach(e=>e.classList.remove('sel'));c.classList.add('sel')};
+  c.querySelector('.pb').onclick=e=>{e.stopPropagation();play(i)};g.appendChild(c);
+  meta(s).then(m=>{const cv=c.querySelector('.cv');if(m.img){cv.style.backgroundImage=`url(${m.img})`}else{cv.insertAdjacentHTML('beforeend','💿');if(!m.prev)c.insertAdjacentHTML('beforeend',`<a target="_blank" href="https://www.youtube.com/results?search_query=${encodeURIComponent(s.n+' opening '+s.t)}">Écouter sur YouTube ↗</a>`)}})});
+ au.pause();cur=null;$('nt').textContent='—';$('ns').textContent='Aucun son en lecture';$('bar').style.width=0}
+async function play(i){
+ const y=Y[yi],s=songs(y)[i],m=await meta(s);
+ if(!m.prev){alert("Extrait indisponible pour ce titre : utilise le lien YouTube sous la carte.");return}
+ document.querySelectorAll('.c').forEach(e=>e.classList.remove('play'));$('c'+i).classList.add('play');
+ cur=i;au.src=m.prev;au.currentTime=0;await au.play().catch(()=>{});
+ $('ns').textContent=`Son ${i+1} · ${y}`;$('nt').textContent=s.n+' · '+s.t+' — '+s.a;$('pp').textContent='Pause'}
+au.ontimeupdate=()=>{$('bar').style.width=Math.min(100,au.currentTime/LEN*100)+'%';if(au.currentTime>=LEN){au.pause();$('pp').textContent='Lecture'}};
+$('pp').onclick=()=>{if(cur==null)return play(0);if(au.paused){au.play();$('pp').textContent='Pause'}else{au.pause();$('pp').textContent='Lecture'}};
+$('nx').onclick=()=>play(cur==null?0:(cur+1)%songs(Y[yi]).length);
+$('pv').onclick=()=>go(yi-1);
+$('ok').onclick=()=>{S[Y[yi]]=sel;save();yi<Y.length-1?go(yi+1):finish()};
+function go(i){yi=i;$('game').style.display='flex';$('end').style.display='none';render()}
+async function finish(){
+ au.pause();$('game').style.display='none';$('end').style.display='block';
+ const L=Y.map(y=>({y,s:songs(y)[S[y]]})).filter(x=>x.s);
+ $('list').innerHTML=L.map(x=>`<li><img data-k="${x.s.a+x.s.t}"><div><b>${x.y}</b>${x.s.n}<br><small>${x.s.t} — ${x.s.a}</small></div></li>`).join('');
+ document.querySelectorAll('#list img').forEach(im=>{const k=im.dataset.k;const s=L.find(x=>x.s.a+x.s.t==k).s;meta(s).then(m=>{if(m.img)im.src=m.img})});
+ window._txt=L.map(x=>`${x.y} : ${x.s.n} (${x.s.a} – ${x.s.t})`).join('\n')}
+$('cp').onclick=()=>navigator.clipboard.writeText(window._txt).then(()=>$('cp').textContent='Copié ✔');
+$('bk').onclick=()=>go(0);
+$('rs').onclick=()=>{if(confirm('Tout effacer et recommencer ?')){for(const k in S)delete S[k];save();go(0)}};
+render();
+</script></body></html>
